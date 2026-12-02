@@ -19,6 +19,7 @@ class TextEditor:
         self.text = ScrolledText(window, wrap="word", padx=8, pady=8)
         self.text.pack(fill="both", expand=True)
         self.text.focus_set()
+        self.setup_zoom()
         self.make_menu()
         self.set_document(None, "")
         window.protocol("WM_DELETE_WINDOW", self.close)
@@ -76,6 +77,45 @@ class TextEditor:
             selectbackground=selection,
             selectforeground="#ffffff",
         )
+
+    def setup_zoom(self):
+        from tkinter import font
+
+        self.editor_font = font.Font(font=self.text.cget("font"))
+        self.editor_font.configure(size=12)
+        self.text.configure(font=self.editor_font)
+        self.add_zoom_indicator()
+
+        for key in ("plus", "equal", "KP_Add"):
+            self.text.bind(f"<Control-{key}>", lambda event: self.zoom(1))
+
+        for key in ("minus", "KP_Subtract"):
+            self.text.bind(f"<Control-{key}>", lambda event: self.zoom(-1))
+
+        self.text.bind("<Control-MouseWheel>", self.zoom_with_wheel)
+
+        if self.window.tk.call("tk", "windowingsystem") == "x11":
+            self.text.bind("<Control-Button-4>", lambda event: self.zoom(1))
+            self.text.bind("<Control-Button-5>", lambda event: self.zoom(-1))
+
+    def zoom_with_wheel(self, event):
+        if event.delta > 0:
+            return self.zoom(1)
+        if event.delta < 0:
+            return self.zoom(-1)
+        return "break"
+
+    def add_zoom_indicator(self):
+        self.zoom_percent = 100
+        self.zoom_label = tk.Label(self.window, text="100%", anchor="e", padx=8)
+        self.zoom_label.pack(side="bottom", fill="x", before=self.text.frame)
+
+    def zoom(self, step):
+        self.zoom_percent = max(50, min(400, self.zoom_percent + step * 10))
+        size = round(12 * self.zoom_percent / 100)
+        self.editor_font.configure(size=size)
+        self.zoom_label.configure(text=f"{self.zoom_percent}%")
+        return "break"
 
     def set_document(self, path, content):
         """Заменяет текст после создания или успешного чтения файла."""
