@@ -39,8 +39,43 @@ class TextEditor:
                               command=lambda: self.window.geometry("640x400"))
         view_menu.add_command(label="900 × 600",
                               command=lambda: self.window.geometry("900x600"))
+        self.add_theme_menu(view_menu)
         menu.add_cascade(label="Вид", menu=view_menu)
         self.window.config(menu=menu)
+
+    def add_theme_menu(self, view_menu):
+        self.theme = tk.StringVar(value="Светлая")
+        theme_menu = tk.Menu(view_menu, tearoff=False)
+
+        for name in ("Светлая", "Тёмная"):
+            theme_menu.add_radiobutton(
+                label=name,
+                variable=self.theme,
+                value=name,
+                command=self.apply_theme,
+            )
+
+        view_menu.add_separator()
+        view_menu.add_cascade(label="Тема", menu=theme_menu)
+        self.apply_theme()
+
+    def apply_theme(self):
+        if self.theme.get() == "Тёмная":
+            background = "#202020"
+            foreground = "#f2f2f2"
+            selection = "#345782"
+        else:
+            background = "#ffffff"
+            foreground = "#171717"
+            selection = "#0067b8"
+
+        self.text.configure(
+            background=background,
+            foreground=foreground,
+            insertbackground=foreground,
+            selectbackground=selection,
+            selectforeground="#ffffff",
+        )
 
     def set_document(self, path, content):
         """Заменяет текст после создания или успешного чтения файла."""
